@@ -1,5 +1,4 @@
 import 'dotenv/config'
-import '@openzeppelin/hardhat-upgrades'
 import '@typechain/hardhat'
 import '@nomicfoundation/hardhat-verify'
 import '@nomicfoundation/hardhat-toolbox'
@@ -34,7 +33,7 @@ const config: HardhatUserConfig = {
     solidity: {
         compilers: [
             {
-                version: '0.8.26',
+                version: '0.8.30',
                 settings: {
                     optimizer: {
                         enabled: true,
