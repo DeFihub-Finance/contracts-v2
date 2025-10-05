@@ -2,10 +2,10 @@
 
 pragma solidity ^0.8.0;
 
-import "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
-interface IBeefyVaultV7 is IERC20Upgradeable {
-    function want() external view returns (IERC20Upgradeable);
+interface IBeefyVaultV7 is IERC20 {
+    function want() external view returns (IERC20);
 
     function balance() external view returns (uint);
 

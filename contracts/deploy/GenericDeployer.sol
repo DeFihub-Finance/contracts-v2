@@ -5,7 +5,7 @@ pragma solidity 0.8.30;
 import {Ownable} from '@openzeppelin/contracts/access/Ownable.sol';
 import {ERC1967Proxy} from '@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol';
 
-contract GenericDeployer is Ownable {
+contract GenericDeployer is Ownable(msg.sender) {
     struct ProxyDeploymentInfo {
         bytes code;
         bytes32 implementationSalt;
@@ -20,7 +20,14 @@ contract GenericDeployer is Ownable {
     function deploy(
         bytes memory _code,
         bytes32 _salt
-    ) public onlyOwner returns (address addr) {
+    ) external onlyOwner returns (address addr) {
+        return _deploy(_code, _salt);
+    }
+
+    function _deploy(
+        bytes memory _code,
+        bytes32 _salt
+    ) internal returns (address addr) {
         assembly {
             addr := create2(0, add(_code, 0x20), mload(_code), _salt)
             if iszero(extcodesize(addr)) {revert(0, 0)}
@@ -29,9 +36,15 @@ contract GenericDeployer is Ownable {
 
     function deployProxy(
         ProxyDeploymentInfo calldata _deployInfo
-    ) public onlyOwner returns (ProxyAddress memory)  {
-        address implementation = deploy(_deployInfo.code, _deployInfo.implementationSalt);
-        address proxy = deploy(
+    ) external onlyOwner returns (ProxyAddress memory)  {
+        return _deployProxy(_deployInfo);
+    }
+
+    function _deployProxy(
+        ProxyDeploymentInfo calldata _deployInfo
+    ) internal returns (ProxyAddress memory)  {
+        address implementation = _deploy(_deployInfo.code, _deployInfo.implementationSalt);
+        address proxy = _deploy(
             abi.encodePacked(
                 type(ERC1967Proxy).creationCode,
                 abi.encode(implementation, "")

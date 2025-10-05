@@ -3,9 +3,9 @@
 pragma solidity ^0.8.0;
 
 import "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol";
-import "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
-import "@openzeppelin/contracts-upgradeable/security/ReentrancyGuardUpgradeable.sol";
 
 import "./IBeefyStrategy.sol";
 
@@ -14,8 +14,8 @@ import "./IBeefyStrategy.sol";
  * This is the contract that receives funds and that users interface with.
  * The yield optimizing strategy itself is implemented in a separate 'Strategy.sol' contract.
  */
-contract BeefyVaultV7 is ERC20Upgradeable, OwnableUpgradeable, ReentrancyGuardUpgradeable {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+contract BeefyVaultV7 is ERC20Upgradeable, OwnableUpgradeable {
+    using SafeERC20 for IERC20;
 
     struct StratCandidate {
         address implementation;
@@ -49,14 +49,13 @@ contract BeefyVaultV7 is ERC20Upgradeable, OwnableUpgradeable, ReentrancyGuardUp
         uint256 _approvalDelay
     ) public initializer {
         __ERC20_init(_name, _symbol);
-        __Ownable_init();
-        __ReentrancyGuard_init();
+        __Ownable_init(msg.sender);
         strategy = _strategy;
         approvalDelay = _approvalDelay;
     }
 
-    function want() public view returns (IERC20Upgradeable) {
-        return IERC20Upgradeable(strategy.want());
+    function want() public view returns (IERC20) {
+        return IERC20(strategy.want());
     }
 
     /**
@@ -97,7 +96,7 @@ contract BeefyVaultV7 is ERC20Upgradeable, OwnableUpgradeable, ReentrancyGuardUp
      * @dev The entrypoint of funds into the system. People deposit with this function
      * into the vault. The vault is then in charge of sending funds into the strategy.
      */
-    function deposit(uint _amount) public nonReentrant {
+    function deposit(uint _amount) public {
         strategy.beforeDeposit();
 
         uint256 _pool = balance();
@@ -196,7 +195,7 @@ contract BeefyVaultV7 is ERC20Upgradeable, OwnableUpgradeable, ReentrancyGuardUp
     function inCaseTokensGetStuck(address _token) external onlyOwner {
         require(_token != address(want()), "!token");
 
-        uint256 amount = IERC20Upgradeable(_token).balanceOf(address(this));
-        IERC20Upgradeable(_token).safeTransfer(msg.sender, amount);
+        uint256 amount = IERC20(_token).balanceOf(address(this));
+        IERC20(_token).safeTransfer(msg.sender, amount);
     }
 }

@@ -2,11 +2,12 @@
 
 pragma solidity 0.8.30;
 
-import {IERC20Upgradeable, SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IUniversalRouter} from "../interfaces/IUniversalRouter.sol";
 
 library HubRouter {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+    using SafeERC20 for IERC20;
 
     error InvalidSwap();
 
@@ -26,8 +27,8 @@ library HubRouter {
      */
     function execute(
         bytes memory _encodedSwapData,
-        IERC20Upgradeable _inputToken,
-        IERC20Upgradeable _outputToken,
+        IERC20 _inputToken,
+        IERC20 _outputToken,
         uint _amount
     ) internal returns (uint outputAmount) {
         if (_encodedSwapData.length == 0) {
@@ -56,7 +57,7 @@ library HubRouter {
      */
     function executeNative(
         bytes memory _encodedSwapData,
-        IERC20Upgradeable _outputToken
+        IERC20 _outputToken
     ) internal returns (uint outputAmount) {
         if (_encodedSwapData.length == 0)
             revert InvalidSwap();

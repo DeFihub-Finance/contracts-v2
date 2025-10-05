@@ -2,7 +2,7 @@
 
 pragma solidity 0.8.30;
 
-import {IERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {INonfungiblePositionManager} from '../interfaces/INonfungiblePositionManager.sol';
 
 library PairHelpers {
@@ -15,8 +15,8 @@ library PairHelpers {
         Pair memory _pair,
         address _owner
     ) internal view returns (uint balance0, uint balance1) {
-        balance0 = IERC20Upgradeable(_pair.token0).balanceOf(_owner);
-        balance1 = IERC20Upgradeable(_pair.token1).balanceOf(_owner);
+        balance0 = IERC20(_pair.token0).balanceOf(_owner);
+        balance1 = IERC20(_pair.token1).balanceOf(_owner);
     }
 
     function fromLiquidityToken(

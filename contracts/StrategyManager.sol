@@ -2,7 +2,8 @@
 
 pragma solidity 0.8.30;
 
-import {IERC20Upgradeable, SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 import {HubOwnable} from "./abstract/HubOwnable.sol";
 import {UseFee} from "./abstract/UseFee.sol";
@@ -16,14 +17,14 @@ import {VaultManager} from "./VaultManager.sol";
 import {DollarCostAverage} from './DollarCostAverage.sol';
 
 contract StrategyManager is StrategyStorage, HubOwnable, ICall {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+    using SafeERC20 for IERC20;
 
     struct InitializeParams {
         address owner;
         address treasury;
         address strategyInvestor;
         address strategyPositionManager;
-        IERC20Upgradeable stable;
+        IERC20 stable;
         SubscriptionManager subscriptionManager;
         DollarCostAverage dca;
         VaultManager vaultManager;
@@ -68,14 +69,12 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
     error PercentageTooHigh();
 
     function initialize(InitializeParams calldata _initializeParams) external initializer {
-        __Ownable_init();
+        __Ownable_init(_initializeParams.owner);
 
         setMaxHottestStrategies(_initializeParams.maxHottestStrategies);
         setStrategistPercentage(_initializeParams.strategistPercentage);
         setHotStrategistPercentage(_initializeParams.hotStrategistPercentage);
         setTreasury(_initializeParams.treasury);
-
-        transferOwnership(_initializeParams.owner);
 
         strategyInvestor = _initializeParams.strategyInvestor;
         strategyPositionManager = _initializeParams.strategyPositionManager;

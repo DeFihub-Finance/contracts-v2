@@ -16,14 +16,12 @@ contract BuyProduct is HubOwnable, UseFee {
     }
 
     function initialize(InitializeParams memory _params) public initializer {
-        __Ownable_init();
+        __Ownable_init(_params.owner);
         __UseFee_init(
             _params.treasury,
             _params.subscriptionManager,
             _params.baseFeeBP,
             _params.nonSubscriberFeeBP
         );
-
-        transferOwnership(_params.owner);
     }
 }

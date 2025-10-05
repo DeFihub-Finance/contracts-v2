@@ -2,7 +2,8 @@
 
 pragma solidity 0.8.30;
 
-import {IERC20Upgradeable, SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {StrategyStorage} from "./StrategyStorage.sol";
 import {DollarCostAverage} from "../DollarCostAverage.sol";
 import {IBeefyVaultV7} from '../interfaces/IBeefyVaultV7.sol';
@@ -11,7 +12,7 @@ import {LiquidityStorage} from "../libraries/LiquidityStorage.sol";
 import {PairHelpers} from "../helpers/PairHelpers.sol";
 
 contract StrategyPositionManager is StrategyStorage {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+    using SafeERC20 for IERC20;
 
     struct LiquidityMinOutputs {
         uint minOutputToken0;
@@ -63,8 +64,8 @@ contract StrategyPositionManager is StrategyStorage {
             DollarCostAverage.PoolInfo memory poolInfo = dca.getPool(
                 dca.getPosition(address(this), positionId).poolId
             );
-            IERC20Upgradeable inputToken = IERC20Upgradeable(poolInfo.inputToken);
-            IERC20Upgradeable outputToken = IERC20Upgradeable(poolInfo.outputToken);
+            IERC20 inputToken = IERC20(poolInfo.inputToken);
+            IERC20 outputToken = IERC20(poolInfo.outputToken);
             uint initialInputTokenBalance = inputToken.balanceOf(address(this));
             uint initialOutputTokenBalance = outputToken.balanceOf(address(this));
 
@@ -152,8 +153,8 @@ contract StrategyPositionManager is StrategyStorage {
             uint transferAmount0 = balance0 + userRewards0;
             uint transferAmount1 = balance1 + userRewards1;
 
-            IERC20Upgradeable(pair.token0).safeTransfer(msg.sender, transferAmount0);
-            IERC20Upgradeable(pair.token1).safeTransfer(msg.sender, transferAmount1);
+            IERC20(pair.token0).safeTransfer(msg.sender, transferAmount0);
+            IERC20(pair.token1).safeTransfer(msg.sender, transferAmount1);
 
             withdrawnAmounts[index] = new uint[](2);
 
@@ -197,7 +198,7 @@ contract StrategyPositionManager is StrategyStorage {
         for (uint index; index < _positions.length; ++index) {
             uint positionId = _positions[index];
             DollarCostAverage.PoolInfo memory poolInfo = dca.getPool(dca.getPosition(address(this), positionId).poolId);
-            IERC20Upgradeable outputToken = IERC20Upgradeable(poolInfo.outputToken);
+            IERC20 outputToken = IERC20(poolInfo.outputToken);
             uint initialOutputTokenBalance = outputToken.balanceOf(address(this));
 
             dca.collectPosition(positionId);
@@ -230,8 +231,8 @@ contract StrategyPositionManager is StrategyStorage {
 
             (uint userRewards0, uint userRewards1) = _distributeLiquidityRewards(_strategyId, pair, rewards0, rewards1);
 
-            IERC20Upgradeable(pair.token0).safeTransfer(msg.sender, userRewards0);
-            IERC20Upgradeable(pair.token1).safeTransfer(msg.sender, userRewards1);
+            IERC20(pair.token0).safeTransfer(msg.sender, userRewards0);
+            IERC20(pair.token1).safeTransfer(msg.sender, userRewards1);
 
             withdrawnAmounts[index] = new uint[](2);
 

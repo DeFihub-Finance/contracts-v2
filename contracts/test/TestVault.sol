@@ -2,13 +2,12 @@
 
 pragma solidity ^0.8.0;
 
-import {IERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 
 contract TestVault is ERC20('TestVault', 'TestVault') {
-    IERC20Upgradeable public want;
+    ERC20 public want;
 
-    constructor(IERC20Upgradeable _want) {
+    constructor(ERC20 _want) {
         want = _want;
     }
 

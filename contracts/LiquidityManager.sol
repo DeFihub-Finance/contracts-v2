@@ -2,7 +2,8 @@
 
 pragma solidity 0.8.30;
 
-import {IERC20Upgradeable, SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {INonfungiblePositionManager} from "./interfaces/INonfungiblePositionManager.sol";
 import {HubOwnable} from "./abstract/HubOwnable.sol";
 import {OnlyStrategyManager} from "./abstract/OnlyStrategyManager.sol";
@@ -12,7 +13,7 @@ import {HubRouter} from "./libraries/HubRouter.sol";
 import {SubscriptionManager} from "./SubscriptionManager.sol";
 
 contract LiquidityManager is HubOwnable, UseFee, UseDust, OnlyStrategyManager {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+    using SafeERC20 for IERC20;
 
     struct InitializeParams {
         address owner;
@@ -27,9 +28,9 @@ contract LiquidityManager is HubOwnable, UseFee, UseDust, OnlyStrategyManager {
 
     struct InvestUniswapV3Params {
         address positionManager;
-        IERC20Upgradeable inputToken;
-        IERC20Upgradeable token0;
-        IERC20Upgradeable token1;
+        IERC20 inputToken;
+        IERC20 token0;
+        IERC20 token1;
         uint24 fee;
         uint depositAmountInputToken;
         bytes swapToken0;
@@ -51,7 +52,7 @@ contract LiquidityManager is HubOwnable, UseFee, UseDust, OnlyStrategyManager {
     error InvalidInvestment();
 
     function initialize(InitializeParams calldata _params) external initializer {
-        __Ownable_init();
+        __Ownable_init(_params.owner);
         __UseFee_init(
             _params.treasury,
             _params.subscriptionManager,
@@ -59,8 +60,6 @@ contract LiquidityManager is HubOwnable, UseFee, UseDust, OnlyStrategyManager {
             _params.nonSubscriberFeeBP
         );
         __OnlyStrategyManager_init(_params.strategyManager);
-
-        transferOwnership(_params.owner);
 
         zapManager = _params.zapManager;
     }
@@ -140,7 +139,7 @@ contract LiquidityManager is HubOwnable, UseFee, UseDust, OnlyStrategyManager {
         emit PositionCreated(msg.sender, _params.positionManager, tokenId, liquidity);
     }
 
-    function sendDust(IERC20Upgradeable _token, address _to) external virtual onlyStrategyManager {
+    function sendDust(IERC20 _token, address _to) external virtual onlyStrategyManager {
         _sendDust(_token, _to);
     }
 }

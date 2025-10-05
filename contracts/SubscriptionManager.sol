@@ -2,20 +2,21 @@
 
 pragma solidity 0.8.30;
 
-import {IERC20Upgradeable, SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
-import {ECDSAUpgradeable} from "@openzeppelin/contracts-upgradeable/utils/cryptography/ECDSAUpgradeable.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import {EIP712Upgradeable} from "@openzeppelin/contracts-upgradeable/utils/cryptography/EIP712Upgradeable.sol";
 import {HubOwnable} from "./abstract/HubOwnable.sol";
 import {UseTreasury} from "./abstract/UseTreasury.sol";
 
 contract SubscriptionManager is HubOwnable, UseTreasury, EIP712Upgradeable {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+    using SafeERC20 for IERC20;
 
     struct InitializeParams {
         address owner;
         address treasury;
         address subscriptionSigner;
-        IERC20Upgradeable token;
+        IERC20 token;
         uint pricePerMonth;
     }
 
@@ -30,7 +31,7 @@ contract SubscriptionManager is HubOwnable, UseTreasury, EIP712Upgradeable {
     bytes32 private constant _PERMIT_TYPEHASH = keccak256("SubscriptionPermit(address user,uint256 deadline)");
 
     address public subscriptionSigner;
-    IERC20Upgradeable public token;
+    IERC20 public token;
 
     uint public pricePerMonth;
     uint constant public ONE_MONTH = 30 days;
@@ -44,7 +45,7 @@ contract SubscriptionManager is HubOwnable, UseTreasury, EIP712Upgradeable {
     error InvalidSubscriberFee();
 
     function initialize(InitializeParams calldata _initializeParams) initializer public {
-        __Ownable_init();
+        __Ownable_init(_initializeParams.owner);
         __EIP712_init_unchained('defihub.fi', "1");
 
         setTreasury(_initializeParams.treasury);
@@ -74,7 +75,7 @@ contract SubscriptionManager is HubOwnable, UseTreasury, EIP712Upgradeable {
 
         bytes32 structHash = keccak256(abi.encode(_PERMIT_TYPEHASH, _user, _permit.deadline));
         bytes32 hash = _hashTypedDataV4(structHash);
-        address recoveredSigner = ECDSAUpgradeable.recover(hash, _permit.v, _permit.r, _permit.s);
+        address recoveredSigner = ECDSA.recover(hash, _permit.v, _permit.r, _permit.s);
 
         if (recoveredSigner != subscriptionSigner)
             revert InvalidSignature();

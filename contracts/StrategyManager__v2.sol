@@ -2,7 +2,8 @@
 
 pragma solidity 0.8.30;
 
-import {IERC20Upgradeable, SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 import {StrategyInvestor} from "./abstract/StrategyInvestor.sol";
 import {StrategyPositionManager} from "./abstract/StrategyPositionManager.sol";
@@ -10,7 +11,7 @@ import {StrategyManager} from './StrategyManager.sol';
 import {ReferralStorage} from "./libraries/ReferralStorage.sol";
 
 contract StrategyManager__v2 is StrategyManager {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+    using SafeERC20 for IERC20;
 
     event Referral(address referrer, address referred);
     event ReferrerPercentageUpdated(uint32 percentage);

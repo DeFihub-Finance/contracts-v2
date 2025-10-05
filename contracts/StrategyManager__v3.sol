@@ -2,13 +2,14 @@
 
 pragma solidity 0.8.30;
 
-import {IERC20Upgradeable, SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 import {StrategyManager__v2} from './StrategyManager__v2.sol';
 import {ReferralStorage} from "./libraries/ReferralStorage.sol";
 
 contract StrategyManager__v3 is StrategyManager__v2 {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+    using SafeERC20 for IERC20;
 
     event ReferralLinked(address referrer, address referred, uint deadline);
     event CollectedRewards(address user, address token, uint amount);
@@ -36,7 +37,7 @@ contract StrategyManager__v3 is StrategyManager__v2 {
             ReferralStorage.getReferralStruct().referrerRewards[msg.sender] = 0;
         }
 
-        IERC20Upgradeable(_token).safeTransfer(msg.sender, amount);
+        IERC20(_token).safeTransfer(msg.sender, amount);
 
         emit CollectedRewards(msg.sender, _token, amount);
     }

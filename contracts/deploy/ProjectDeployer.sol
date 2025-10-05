@@ -31,21 +31,21 @@ contract ProjectDeployer is GenericDeployer {
         bytes memory _code,
         bytes32 _salt
     ) external onlyOwner {
-        strategyInvestor = deploy(_code, _salt);
+        strategyInvestor = _deploy(_code, _salt);
     }
 
     function deployStrategyPositionManager(
         bytes memory _code,
         bytes32 _salt
     ) external onlyOwner {
-        strategyPositionManager = deploy(_code, _salt);
+        strategyPositionManager = _deploy(_code, _salt);
     }
 
     function deploySubscriptionManager(
         ProxyDeploymentInfo calldata _subscriptionManagerDeploymentInfo,
         SubscriptionManager.InitializeParams memory _subscriptionManagerParams
     ) external onlyOwner {
-        subscriptionManager = deployProxy(_subscriptionManagerDeploymentInfo);
+        subscriptionManager = _deployProxy(_subscriptionManagerDeploymentInfo);
         SubscriptionManager(subscriptionManager.proxy).initialize(_subscriptionManagerParams);
     }
 
@@ -53,7 +53,7 @@ contract ProjectDeployer is GenericDeployer {
         ProxyDeploymentInfo calldata _strategyManagerDeploymentInfo,
         StrategyManager.InitializeParams memory _strategyManagerParam
     ) external onlyOwner {
-        strategyManager = deployProxy(_strategyManagerDeploymentInfo);
+        strategyManager = _deployProxy(_strategyManagerDeploymentInfo);
         StrategyManager(strategyManager.proxy).initialize(_strategyManagerParam);
     }
 
@@ -61,7 +61,7 @@ contract ProjectDeployer is GenericDeployer {
         ProxyDeploymentInfo calldata _dcaDeploymentInfo,
         DollarCostAverage.InitializeParams memory _dcaParams
     ) external onlyOwner {
-        dca = deployProxy(_dcaDeploymentInfo);
+        dca = _deployProxy(_dcaDeploymentInfo);
         DollarCostAverage(dca.proxy).initialize(_dcaParams);
     }
 
@@ -69,7 +69,7 @@ contract ProjectDeployer is GenericDeployer {
         ProxyDeploymentInfo calldata _vaultManagerDeploymentInfo,
         VaultManager.InitializeParams memory _vaultManagerParams
     ) external onlyOwner {
-        vaultManager = deployProxy(_vaultManagerDeploymentInfo);
+        vaultManager = _deployProxy(_vaultManagerDeploymentInfo);
         VaultManager(vaultManager.proxy).initialize(_vaultManagerParams);
     }
 
@@ -77,7 +77,7 @@ contract ProjectDeployer is GenericDeployer {
         ProxyDeploymentInfo calldata _liquidityManagerDeploymentInfo,
         LiquidityManager.InitializeParams memory _liquidityManagerParams
     ) external onlyOwner {
-        liquidityManager = deployProxy(_liquidityManagerDeploymentInfo);
+        liquidityManager = _deployProxy(_liquidityManagerDeploymentInfo);
         LiquidityManager(liquidityManager.proxy).initialize(_liquidityManagerParams);
     }
 
@@ -85,7 +85,7 @@ contract ProjectDeployer is GenericDeployer {
         ProxyDeploymentInfo calldata _buyProductDeploymentInfo,
         BuyProduct.InitializeParams memory _buyProductParams
     ) external onlyOwner {
-        buyProduct = deployProxy(_buyProductDeploymentInfo);
+        buyProduct = _deployProxy(_buyProductDeploymentInfo);
         BuyProduct(buyProduct.proxy).initialize(_buyProductParams);
     }
 }
