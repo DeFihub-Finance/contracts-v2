@@ -26,8 +26,6 @@ export async function createStrategyFixture() {
         ...rest
     } = await baseStrategyManagerFixture()
 
-    await strategyManager.setHotStrategistPercentage(30)
-
     //////////////////////////////////////////////
     // Approve StrategyManager to spend tokens //
     /////////////////////////////////////////////

@@ -27,7 +27,7 @@ abstract contract UseFee is OwnableUpgradeable, UseTreasury {
         uint32 _baseFeeBP,
         uint32 _nonSubscriberFeeBP
     ) internal onlyInitializing {
-        setTreasury(_treasury);
+        _setTreasury(_treasury);
         subscriptionManager = SubscriptionManager(_subscriptionManager);
         _setFee(_baseFeeBP, _nonSubscriberFeeBP);
     }

@@ -132,7 +132,7 @@ describe('DCA#createPool', () => {
                 TWENTY_FOUR_HOURS_IN_SECONDS,
             )
 
-            await expect(tx).to.be.revertedWith('Ownable: caller is not the owner')
+            await expect(tx).to.be.revertedWithCustomError(dca, 'OwnableUnauthorizedAccount')
         })
 
         it('if interval in less than the min interval', async () => {

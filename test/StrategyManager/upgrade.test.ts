@@ -52,8 +52,9 @@ describe('StrategyManager#upgrade', () => {
     async function setStrategyManagerImplementation<
         T extends typeof StrategyManager__factory | typeof StrategyManager__v2__factory
     >(contractFactory: T) {
-        await strategyManager.upgradeTo(
+        await strategyManager.upgradeToAndCall(
             await new contractFactory(deployer).deploy(),
+            '0x',
         )
 
         return contractFactory.connect(

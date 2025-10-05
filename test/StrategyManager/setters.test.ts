@@ -3,13 +3,11 @@ import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers'
 import { StrategyManager__v2 } from '@src/typechain'
 import { baseStrategyManagerFixture } from './fixtures/base.fixture'
 
-// => setStrategistPercentage
-//      => when strategist percentage is greater than 100
-//          => then reverts with PercentageTooHigh
-//      => when strategist percentage is less than or equal to 100
-//          => then sets strategies percentage to 99
-//          => then sets strategies percentage to 100
-//          => then emits StrategistPercentageUpdated
+// => setStrategistPercentages
+//      => reverts if percentage is greater than 100
+//      => sets strategist and hot strategist percentages when valid
+//      => accepts boundary values up to 100
+//      => emits StrategistPercentagesUpdated with both values
 // => setReferrerPercentage
 //      => when referrer percentage is greater than 100
 //          => then reverts with PercentageTooHigh
@@ -39,41 +37,35 @@ describe('StrategyManager#setters', () => {
 
     beforeEach(async () => ({ strategyManager } = await loadFixture(baseStrategyManagerFixture)))
 
-    describe('#setStrategistPercentage', () => {
-        describe('when strategist percentege is greater than 100', () => {
-            it('then reverts with PercentageTooHigh', async () => {
-                const newPercentage = 101n
-                const tx = strategyManager.setStrategistPercentage(newPercentage)
+    describe('#setStrategistPercentages', () => {
+        it('reverts if percentage is greater than 100', async () => {
+            await expect(strategyManager.setStrategistPercentages(101n, 50n))
+                .to.revertedWithCustomError(strategyManager, 'PercentageTooHigh')
 
-                await expect(tx).to.revertedWithCustomError(strategyManager, 'PercentageTooHigh')
-            })
+            await expect(strategyManager.setStrategistPercentages(50n, 101n))
+                .to.revertedWithCustomError(strategyManager, 'PercentageTooHigh')
         })
 
-        describe('when strategist percentege is less than or equal to 100', () => {
-            it('then set strategies percentage to 99', async () => {
-                const newPercentage = 99n
+        it('sets strategist and hot strategist percentages when valid', async () => {
+            await strategyManager.setStrategistPercentages(99n, 88n)
 
-                await strategyManager.setStrategistPercentage(newPercentage)
+            await expect(strategyManager.strategistPercentage()).to.become(99n)
+            await expect(strategyManager.hotStrategistPercentage()).to.become(88n)
+        })
 
-                await expect(strategyManager.strategistPercentage()).to.become(newPercentage)
-            })
+        it('accepts boundary values up to 100', async () => {
+            await strategyManager.setStrategistPercentages(100n, 100n)
 
-            it('then sets strategies percentage to 100 ', async () => {
-                const newPercentage = 100n
+            await expect(strategyManager.strategistPercentage()).to.become(100n)
+            await expect(strategyManager.hotStrategistPercentage()).to.become(100n)
+        })
 
-                await strategyManager.setStrategistPercentage(newPercentage)
+        it('emits StrategistPercentagesUpdated with both values', async () => {
+            const tx = await strategyManager.setStrategistPercentages(10n, 20n)
 
-                await expect(strategyManager.strategistPercentage()).to.become(newPercentage)
-            })
-
-            it('then emits StrategistPercentageUpdated', async () => {
-                const newPercentage = 10n
-                const tx = strategyManager.setStrategistPercentage(newPercentage)
-
-                await expect(tx)
-                    .to.emit(strategyManager, 'StrategistPercentageUpdated')
-                    .withArgs(newPercentage)
-            })
+            await expect(tx)
+                .to.emit(strategyManager, 'StrategistPercentagesUpdated')
+                .withArgs(10n, 20n)
         })
     })
 
@@ -87,7 +79,7 @@ describe('StrategyManager#setters', () => {
             })
         })
 
-        describe('when referrer percentege is less than or equal to 100', () => {
+        describe('when referrer percentage is less than or equal to 100', () => {
             it('then set referrer percentage to 99', async () => {
                 const newPercentage = 99n
 
@@ -109,44 +101,6 @@ describe('StrategyManager#setters', () => {
 
                 await expect(strategyManager.setReferrerPercentage(newPercentage))
                     .to.emit(strategyManager, 'ReferrerPercentageUpdated')
-                    .withArgs(newPercentage)
-            })
-        })
-    })
-
-    describe('#setHotStrategistPercentage', () => {
-        describe('when hot strategy percentage is greater than 100', () => {
-            it('then reverts with PercentageTooHigh', async () => {
-                const newPercentage = 101n
-                const tx = strategyManager.setHotStrategistPercentage(newPercentage)
-
-                await expect(tx).to.revertedWithCustomError(strategyManager, 'PercentageTooHigh')
-            })
-        })
-
-        describe('when hot strategy percentege is less than or equal to 100', () => {
-            it('then sets hot strategy percentage to 99', async () => {
-                const newPercentage = 99n
-
-                await strategyManager.setHotStrategistPercentage(newPercentage)
-
-                await expect(strategyManager.hotStrategistPercentage()).to.become(newPercentage)
-            })
-
-            it('then sets hot strategy percentage to 100', async () => {
-                const newPercentage = 100n
-
-                await strategyManager.setHotStrategistPercentage(newPercentage)
-
-                await expect(strategyManager.hotStrategistPercentage()).to.become(newPercentage)
-            })
-
-            it('then emits event HotStrategistPercentageUpdated', async () => {
-                const newPercentage = 10n
-                const tx = strategyManager.setHotStrategistPercentage(newPercentage)
-
-                await expect(tx)
-                    .to.emit(strategyManager, 'HotStrategistPercentageUpdated')
                     .withArgs(newPercentage)
             })
         })

@@ -48,8 +48,7 @@ contract SubscriptionManager is HubOwnable, UseTreasury, EIP712Upgradeable {
         __Ownable_init(_initializeParams.owner);
         __EIP712_init_unchained('defihub.fi', "1");
 
-        setTreasury(_initializeParams.treasury);
-        transferOwnership(_initializeParams.owner);
+        _setTreasury(_initializeParams.treasury);
 
         subscriptionSigner = _initializeParams.subscriptionSigner;
         token = _initializeParams.token;
