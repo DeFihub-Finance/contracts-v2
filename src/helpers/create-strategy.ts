@@ -1,10 +1,10 @@
-import { StrategyManager, StrategyManager__v4, SubscriptionManager } from '@src/typechain'
+import { StrategyManager, SubscriptionManager } from '@src/typechain'
 import { BigNumberish, Signer, ZeroHash } from 'ethers'
 
 export async function createStrategy(
     strategist: Signer,
     permit: SubscriptionManager.PermitStruct,
-    strategyManager: StrategyManager__v4,
+    strategyManager: StrategyManager,
     {
         dcaInvestments,
         vaultInvestments,

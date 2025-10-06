@@ -29,7 +29,7 @@ import {
     NonFungiblePositionManager,
     UniswapV2Factory,
     TestWETH__factory,
-    StrategyManager__v4__factory,
+    StrategyManager__factory,
 } from '@src/typechain'
 import { ZeroHash, ZeroAddress, Signer, parseEther } from 'ethers'
 import { NetworkService } from '@src/NetworkService'
@@ -78,14 +78,7 @@ export class ProjectDeployer {
 
         await this.deployProducts(projectDeployer, stablecoin, subscriptionMonthlyPrice)
 
-        // non-proxy contracts
-        const [
-            strategyInvestor,
-            strategyPositionManager,
-        ] = await Promise.all([
-            projectDeployer.strategyInvestor(),
-            projectDeployer.strategyPositionManager(),
-        ])
+        const strategyPositionManager = await projectDeployer.strategyPositionManager()
 
         // proxy contracts
         const [
@@ -109,26 +102,6 @@ export class ProjectDeployer {
             owner,
         )
 
-        // Set referrer percentage to 1%
-        await StrategyManager__v4__factory
-            .connect(strategyManager, owner)
-            .initialize__v2(strategyInvestor, strategyPositionManager, 1)
-
-        // Set referral duration to 3 years
-        await StrategyManager__v4__factory
-            .connect(strategyManager, owner)
-            .initialize__v3(
-                strategyInvestor,
-                YEAR_IN_SECONDS * 3,
-            )
-
-        await StrategyManager__v4__factory
-            .connect(strategyManager, owner)
-            .initialize__v4(
-                strategyPositionManager,
-                1e6, // 100%
-            )
-
         const subscriptionSignature = new SubscriptionSignature(
             subscriptionManager,
             subscriptionSigner,
@@ -138,7 +111,7 @@ export class ProjectDeployer {
         return {
             // Contracts
             strategyPositionManager: StrategyPositionManager__factory.connect(strategyPositionManager, owner),
-            strategyManager: StrategyManager__v4__factory.connect(strategyManager, owner),
+            strategyManager: StrategyManager__factory.connect(strategyManager, owner),
             subscriptionManager,
             dca: DollarCostAverage__factory.connect(dca, owner),
             vaultManager: VaultManager__factory.connect(vaultManager, owner),
@@ -195,7 +168,7 @@ export class ProjectDeployer {
         const buyProductDeployParams = this.getDeploymentInfo(BuyProduct__factory)
         const vaultManagerDeployParams = this.getDeploymentInfo(VaultManager__factory)
         const liquidityManagerDeployParams = this.getDeploymentInfo(LiquidityManager__factory)
-        const strategyManagerDeployParams = this.getDeploymentInfo(StrategyManager__v4__factory)
+        const strategyManagerDeployParams = this.getDeploymentInfo(StrategyManager__factory)
         const subscriptionManagerDeployParams = this.getDeploymentInfo(SubscriptionManager__factory)
 
         const {
@@ -248,10 +221,12 @@ export class ProjectDeployer {
             vaultManager,
             liquidityManager,
             buyProduct,
-            zapManager: ZeroAddress,
             maxHottestStrategies: 10n,
             strategistPercentage: 20n,
             hotStrategistPercentage: 40n,
+            strategistRewardFeeSplitBP: 1e6, // 100% // todo make 100% be 1e4,
+            referralDuration: YEAR_IN_SECONDS * 3,
+            referrerPercentage: 1,
         }
 
         const dcaInitParams: DollarCostAverage.InitializeParamsStruct = {

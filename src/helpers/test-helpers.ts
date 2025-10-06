@@ -5,7 +5,7 @@ import {
     IBeefyVaultV7__factory,
     NonFungiblePositionManager__factory,
     TestERC20__factory,
-    StrategyManager__v4,
+    StrategyManager,
 } from '@src/typechain'
 import { ethers } from 'hardhat'
 import { LiquidityHelpers } from '@src/helpers/liquidity'
@@ -42,7 +42,7 @@ export async function getAccountBalanceMap(
 export async function getAccountRewardsMap(
     account: Signer,
     tokens: Set<string>,
-    strategyManager: StrategyManager__v4,
+    strategyManager: StrategyManager,
 ) {
     const liquidityRewardsMap: Record<string, bigint> = {}
 
@@ -56,7 +56,7 @@ export async function getAccountRewardsMap(
 }
 
 export async function getStrategyBalanceMap(
-    strategyManager: StrategyManager__v4,
+    strategyManager: StrategyManager,
     dca: DollarCostAverage,
     uniswapFactoryV3: UniswapV3Factory,
     account: Signer,
@@ -183,7 +183,7 @@ export async function getRewardsDistributionFeeEvents(
     strategist: Signer,
     strategyId: bigint,
     positionId: bigint,
-    strategyManager: StrategyManager__v4,
+    strategyManager: StrategyManager,
 ) {
     const [
         treasuryAddress,

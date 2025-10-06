@@ -1,6 +1,6 @@
 import { expect } from 'chai'
 import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers'
-import { StrategyManager__v2 } from '@src/typechain'
+import { StrategyManager } from '@src/typechain'
 import { baseStrategyManagerFixture } from './fixtures/base.fixture'
 
 // => setStrategistPercentages
@@ -33,7 +33,7 @@ import { baseStrategyManagerFixture } from './fixtures/base.fixture'
 //      => should set max strategy hot strategy
 //      => should emit MaxHotStrategiesUpdated
 describe('StrategyManager#setters', () => {
-    let strategyManager: StrategyManager__v2
+    let strategyManager: StrategyManager
 
     beforeEach(async () => ({ strategyManager } = await loadFixture(baseStrategyManagerFixture)))
 
@@ -85,7 +85,7 @@ describe('StrategyManager#setters', () => {
 
                 await strategyManager.setReferrerPercentage(newPercentage)
 
-                await expect(strategyManager.referrerPercentage()).to.become(newPercentage)
+                await expect(strategyManager.getReferrerPercentage()).to.become(newPercentage)
             })
 
             it('then sets referrer percentage to 100 ', async () => {
@@ -93,7 +93,7 @@ describe('StrategyManager#setters', () => {
 
                 await strategyManager.setReferrerPercentage(newPercentage)
 
-                await expect(strategyManager.referrerPercentage()).to.become(newPercentage)
+                await expect(strategyManager.getReferrerPercentage()).to.become(newPercentage)
             })
 
             it('then emits ReferrerPercentageUpdated', async () => {

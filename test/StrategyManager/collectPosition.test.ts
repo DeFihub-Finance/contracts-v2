@@ -5,7 +5,7 @@ import { FeeTo, UniswapV3 } from '@defihub/shared'
 import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers'
 import {
     DollarCostAverage,
-    StrategyManager__v4,
+    StrategyManager,
     StrategyPositionManager,
     TestERC20,
     UniswapPositionManager,
@@ -24,6 +24,7 @@ import {
     getRewardsDistributionFeeEvents,
     sumPositionsFeesByFeeToAndToken,
 } from '@src/helpers'
+import { BigNumber } from '@ryze-blockchain/ethereum'
 
 /*
     => Given an investor with a position in a strategy
@@ -47,7 +48,7 @@ import {
             => Then revert with InvalidPositionId
 */
 describe('StrategyManager#collectPosition', () => {
-    let strategyManager: StrategyManager__v4
+    let strategyManager: StrategyManager
     let strategyPositionManager: StrategyPositionManager
     let dca: DollarCostAverage
     let account0: Signer
@@ -230,7 +231,7 @@ describe('StrategyManager#collectPosition', () => {
                         investments.liquidityPositions.map(async position => {
                             const { amount0, amount1 } = await UniswapV3.getDeductedPositionFees(
                                 position.tokenId,
-                                liquidityRewardFeeBP,
+                                new BigNumber(liquidityRewardFeeBP.toString()).shiftedBy(-UniswapV3.FEE_DECIMALS),
                                 positionManagerUniV3.connect(ethers.provider),
                                 strategyManager,
                             )

@@ -1,6 +1,6 @@
 import { expect } from 'chai'
 import { Signer, keccak256, ContractTransactionResponse, ZeroAddress } from 'ethers'
-import { StrategyManager__v4 } from '@src/typechain'
+import { StrategyManager } from '@src/typechain'
 import { StrategyStorage } from '@src/typechain/artifacts/contracts/StrategyManager'
 import { SubscriptionSignature } from '@src/SubscriptionSignature'
 import { NetworkService } from '@src/NetworkService'
@@ -31,7 +31,7 @@ import { baseStrategyManagerFixture } from './fixtures/base.fixture'
 describe('StrategyManager#createStrategy', () => {
     let account0: Signer
     let account1: Signer
-    let strategyManager: StrategyManager__v4
+    let strategyManager: StrategyManager
     let dcaStrategyPositions: StrategyStorage.DcaInvestmentStruct[]
     let vaultStrategyPosition: StrategyStorage.VaultInvestmentStruct[]
     let subscriptionSignature: SubscriptionSignature

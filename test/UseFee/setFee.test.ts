@@ -2,7 +2,7 @@ import { expect } from 'chai'
 import { Signer  } from 'ethers'
 import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers'
 import { baseUseFeeFixture } from './fixture/base.fixture'
-import { TestFee} from '@src/typechain'
+import { TestFee } from '@src/typechain'
 
 // given the owner of a UseFee contract
 //      when they call setFee where  base fee and non-subscriber fee are less than MAX_FEE

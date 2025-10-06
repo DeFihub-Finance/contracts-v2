@@ -4,7 +4,7 @@ import { Signer } from 'ethers'
 import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers'
 import {
     DollarCostAverage,
-    StrategyManager__v4,
+    StrategyManager,
     StrategyPositionManager,
     UniswapPositionManager,
     UniswapV3Factory,
@@ -51,7 +51,7 @@ describe('StrategyManager#closePosition', () => {
     let account0: Signer
     let account1: Signer
     let dca: DollarCostAverage
-    let strategyManager: StrategyManager__v4
+    let strategyManager: StrategyManager
     let strategyPositionManager: StrategyPositionManager
 
     let dcaPositionId: bigint

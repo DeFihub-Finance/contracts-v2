@@ -2,7 +2,7 @@ import { createStrategyFixture } from './create-strategy.fixture'
 import { parseEther } from 'ethers'
 import { NetworkService } from '@src/NetworkService'
 import { createStrategy, SwapEncoder } from '@src/helpers'
-import { PathUniswapV3, UniswapV3, Fees } from '@defihub/shared'
+import { PathUniswapV3, UniswapV3, Fees, UseFee__factory, StrategyManager__factory } from '@defihub/shared'
 import { LiquidityHelpers } from '@src/helpers'
 import { ETH_QUOTE, ONE_PERCENT, USD_QUOTE } from '@src/constants'
 
@@ -112,13 +112,13 @@ export async function investFixture() {
     const { liquidityInvestments } = await strategyManager.getStrategyInvestments(liquidityStrategyId)
     const amountWithDeductedFees = await Fees.deductStrategyFee(
         amountPerInvestmentStrategy,
-        strategyManager,
+        StrategyManager__factory.connect(await strategyManager.getAddress(), strategyManager.runner),
         liquidityStrategyId,
         true,
-        dca,
-        vaultManager,
-        liquidityManager,
-        buyProduct,
+        UseFee__factory.connect(await dca.getAddress(), dca.runner),
+        UseFee__factory.connect(await vaultManager.getAddress(), vaultManager.runner),
+        UseFee__factory.connect(await liquidityManager.getAddress(), liquidityManager.runner),
+        UseFee__factory.connect(await buyProduct.getAddress(), buyProduct.runner),
     )
     const liquidityZaps = await Promise.all(liquidityInvestments.map(
         investment => LiquidityHelpers.getLiquidityZap(
@@ -163,13 +163,13 @@ export async function investFixture() {
                 universalRouter,
                 await Fees.deductStrategyFee(
                     amountPerInvestmentStrategy,
-                    strategyManager,
+                    StrategyManager__factory.connect(await strategyManager.getAddress(), strategyManager.runner),
                     buyOnlyStrategyId,
                     true,
-                    dca,
-                    vaultManager,
-                    liquidityManager,
-                    buyProduct,
+                    UseFee__factory.connect(await dca.getAddress(), dca.runner),
+                    UseFee__factory.connect(await vaultManager.getAddress(), vaultManager.runner),
+                    UseFee__factory.connect(await liquidityManager.getAddress(), liquidityManager.runner),
+                    UseFee__factory.connect(await buyProduct.getAddress(), buyProduct.runner),
                 ),
                 new PathUniswapV3(stablecoinPriced.address, [{ token: wethPriced.address, fee: 3000 }]),
                 USD_QUOTE,
