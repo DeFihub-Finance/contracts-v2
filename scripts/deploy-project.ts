@@ -9,7 +9,6 @@ import {
     BuyProduct,
     StrategyPositionManager__factory,
     StrategyInvestor__factory,
-    StrategyManager__v2__factory,
     ProjectDeployer,
 } from '@src/typechain'
 import {
@@ -20,13 +19,12 @@ import {
     verify,
     getImplementationSalt,
     getChainId,
-    findAddressOrFail,
     getSigner,
     getSaltBuilder,
-    upgradeMany,
 } from '@src/helpers'
 import { getMainStablecoinOrFail, getSafeOrFail } from '@defihub/shared'
 import { parseUnits, ZeroAddress } from 'ethers'
+import { YEAR_IN_SECONDS } from '@src/constants'
 
 const TREASURY_ADDR = '0xb7f74ba999134fbb75285173856a808732d8c888' // only use ledger or multisig
 const SUBSCRIPTION_SIGNER_ADDR = '0x78dbb65d53566d27b5117532bd9aec6ae95e8db9'
@@ -94,10 +92,12 @@ async function deployProject() {
         vaultManager: vaultManager.proxy,
         liquidityManager: liquidityManager.proxy,
         buyProduct: buyProduct.proxy,
-        zapManager: ZeroAddress,
         strategistPercentage: 30n,
         hotStrategistPercentage: 50n,
         maxHottestStrategies: 10n,
+        strategistRewardFeeSplitBP: 1e6, // TODO update
+        referrerPercentage: 50n,
+        referralDuration: YEAR_IN_SECONDS * 3,
     }
 
     const dcaInitParams: DollarCostAverage.InitializeParamsStruct = {
@@ -248,27 +248,6 @@ async function deployProject() {
             [address.implementation, '0x'],
         )
     }
-
-    await upgradeMany([
-        {
-            proxyAddress: await findAddressOrFail('DollarCostAverage'),
-            newImplementationName: 'DollarCostAverage__NoDeadline',
-        },
-        {
-            proxyAddress: await findAddressOrFail('StrategyManager'),
-            newImplementationName: 'StrategyManager__v2',
-            calldata: StrategyManager__v2__factory
-                .createInterface()
-                .encodeFunctionData(
-                    'initialize__v2',
-                    [
-                        strategyInvestor,
-                        strategyPositionManager,
-                        10n,
-                    ],
-                ),
-        },
-    ])
 }
 
 async function getDeploymentInfos(saltBuilder: Salt) {
