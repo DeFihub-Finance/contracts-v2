@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-pragma solidity 0.8.26;
+pragma solidity 0.8.30;
 
-import {IERC20Upgradeable, SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IBeefyVaultV7} from "./interfaces/IBeefyVaultV7.sol";
 import {HubOwnable} from "./abstract/HubOwnable.sol";
 import {OnlyStrategyManager} from "./abstract/OnlyStrategyManager.sol";
@@ -10,8 +11,8 @@ import {UseFee} from "./abstract/UseFee.sol";
 import {SubscriptionManager} from "./SubscriptionManager.sol";
 
 contract VaultManager is HubOwnable, UseFee, OnlyStrategyManager {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
-    using SafeERC20Upgradeable for IBeefyVaultV7;
+    using SafeERC20 for IERC20;
+    using SafeERC20 for IBeefyVaultV7;
 
     struct InitializeParams {
         address owner;
@@ -25,7 +26,7 @@ contract VaultManager is HubOwnable, UseFee, OnlyStrategyManager {
     event PositionCreated(address user, address vault, uint amount);
 
     function initialize(InitializeParams calldata _initializeParams) public initializer {
-        __Ownable_init();
+        __Ownable_init(_initializeParams.owner);
         __UseFee_init(
             _initializeParams.treasury,
             _initializeParams.subscriptionManager,
@@ -33,8 +34,6 @@ contract VaultManager is HubOwnable, UseFee, OnlyStrategyManager {
             _initializeParams.nonSubscriberFeeBP
         );
         __OnlyStrategyManager_init(_initializeParams.strategyManager);
-
-        transferOwnership(_initializeParams.owner);
     }
 
     function invest(
@@ -42,7 +41,7 @@ contract VaultManager is HubOwnable, UseFee, OnlyStrategyManager {
         uint _amount,
         SubscriptionManager.Permit calldata _permit
     ) external {
-        IERC20Upgradeable want = IBeefyVaultV7(_vault).want();
+        IERC20 want = IBeefyVaultV7(_vault).want();
 
         _invest(
             _vault,
@@ -64,7 +63,7 @@ contract VaultManager is HubOwnable, UseFee, OnlyStrategyManager {
 
     function _invest(address _vault, uint _amount) internal virtual {
         IBeefyVaultV7 vault = IBeefyVaultV7(_vault);
-        IERC20Upgradeable want = vault.want();
+        IERC20 want = vault.want();
 
         want.safeIncreaseAllowance(_vault, _amount);
         vault.deposit(_amount);

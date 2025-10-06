@@ -2,7 +2,7 @@ import { expect } from 'chai'
 import { Signer  } from 'ethers'
 import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers'
 import { baseUseFeeFixture } from './fixture/base.fixture'
-import { TestFee } from '@src/typechain'
+import { TestFee} from '@src/typechain'
 
 // given the owner of a UseFee contract
 //      when they call setFee where  base fee and non-subscriber fee are less than MAX_FEE
@@ -62,7 +62,7 @@ describe('UseFee#calculateFee', () => {
     describe('given an account which is not the owner of a UseFee contract', () => {
         it('when they call setFee then emits CallerNotOwner', async () => {
             await expect(useFee.connect(account0).setFee(baseFee, nonSubscriberFee))
-                .to.be.revertedWith('Ownable: caller is not the owner')
+                .to.be.revertedWithCustomError(useFee, 'OwnableUnauthorizedAccount')
         })
     })
 })

@@ -2,16 +2,16 @@
 
 pragma solidity ^0.8.0;
 
-import "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
-import "@openzeppelin/contracts-upgradeable/security/PausableUpgradeable.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
 
 import "./IBeefyStrategy.sol";
 
 contract BeefyMockStrategy is IBeefyStrategy, OwnableUpgradeable {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+    using SafeERC20 for IERC20;
 
-    IERC20Upgradeable public override want;
+    IERC20 public override want;
     address public override vault;
 
     // Modifier to ensure that only the vault can call certain functions
@@ -20,8 +20,8 @@ contract BeefyMockStrategy is IBeefyStrategy, OwnableUpgradeable {
         _;
     }
 
-    function initialize(address _vault, IERC20Upgradeable _want) public initializer {
-        __Ownable_init();
+    function initialize(address _vault, IERC20 _want) public initializer {
+        __Ownable_init(msg.sender);
         vault = _vault;
         want = _want;
     }

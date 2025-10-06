@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: MIT
 
-pragma solidity 0.8.26;
+pragma solidity 0.8.30;
 
 import {OwnableUpgradeable} from "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
-import {IERC20Upgradeable, SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SubscriptionManager} from "../SubscriptionManager.sol";
 import {UseTreasury} from "./UseTreasury.sol";
 
 abstract contract UseFee is OwnableUpgradeable, UseTreasury {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+    using SafeERC20 for IERC20;
 
     SubscriptionManager public subscriptionManager;
     uint32 constant public MAX_FEE = 1_000;
@@ -26,7 +27,7 @@ abstract contract UseFee is OwnableUpgradeable, UseTreasury {
         uint32 _baseFeeBP,
         uint32 _nonSubscriberFeeBP
     ) internal onlyInitializing {
-        setTreasury(_treasury);
+        _setTreasury(_treasury);
         subscriptionManager = SubscriptionManager(_subscriptionManager);
         _setFee(_baseFeeBP, _nonSubscriberFeeBP);
     }
@@ -72,14 +73,14 @@ abstract contract UseFee is OwnableUpgradeable, UseTreasury {
     ) internal returns (uint remainingAmount) {
         (uint baseFee, uint nonSubscriberFee) = calculateFee(msg.sender, _depositAmount, _subscriptionPermit);
         uint depositFee = baseFee + nonSubscriberFee;
-        uint initialBalance = IERC20Upgradeable(_token).balanceOf(address(this));
+        uint initialBalance = IERC20(_token).balanceOf(address(this));
 
-        IERC20Upgradeable(_token).safeTransferFrom(msg.sender, treasury, depositFee);
-        IERC20Upgradeable(_token).safeTransferFrom(msg.sender, address(this), _depositAmount - depositFee);
+        IERC20(_token).safeTransferFrom(msg.sender, treasury, depositFee);
+        IERC20(_token).safeTransferFrom(msg.sender, address(this), _depositAmount - depositFee);
 
         emit Fee(msg.sender, treasury, depositFee, _eventData);
 
-        return IERC20Upgradeable(_token).balanceOf(address(this)) - initialBalance;
+        return IERC20(_token).balanceOf(address(this)) - initialBalance;
     }
 
     function setFee(uint32 _baseFeeBP, uint32 _nonSubscriberFeeBP) external onlyOwner {

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-pragma solidity 0.8.26;
+pragma solidity 0.8.30;
 
-import {IERC20Upgradeable, SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 import {HubOwnable} from "./abstract/HubOwnable.sol";
 import {UseFee} from "./abstract/UseFee.sol";
@@ -16,14 +17,14 @@ import {VaultManager} from "./VaultManager.sol";
 import {DollarCostAverage} from './DollarCostAverage.sol';
 
 contract StrategyManager is StrategyStorage, HubOwnable, ICall {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+    using SafeERC20 for IERC20;
 
     struct InitializeParams {
         address owner;
         address treasury;
         address strategyInvestor;
         address strategyPositionManager;
-        IERC20Upgradeable stable;
+        IERC20 stable;
         SubscriptionManager subscriptionManager;
         DollarCostAverage dca;
         VaultManager vaultManager;
@@ -56,8 +57,7 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
 
     event StrategyCreated(address strategist, uint strategyId, bytes32 metadataHash);
     event CollectedStrategistRewards(address strategist, uint amount);
-    event StrategistPercentageUpdated(uint32 discountPercentage);
-    event HotStrategistPercentageUpdated(uint32 discountPercentage);
+    event StrategistPercentagesUpdated(uint32 strategistPercentage, uint32 hotStrategistPercentage);
     event HottestStrategiesUpdated(uint[] strategies);
     event MaxHotStrategiesUpdated(uint8 max);
 
@@ -68,14 +68,11 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
     error PercentageTooHigh();
 
     function initialize(InitializeParams calldata _initializeParams) external initializer {
-        __Ownable_init();
+        __Ownable_init(_initializeParams.owner);
 
-        setMaxHottestStrategies(_initializeParams.maxHottestStrategies);
-        setStrategistPercentage(_initializeParams.strategistPercentage);
-        setHotStrategistPercentage(_initializeParams.hotStrategistPercentage);
-        setTreasury(_initializeParams.treasury);
-
-        transferOwnership(_initializeParams.owner);
+        _setMaxHottestStrategies(_initializeParams.maxHottestStrategies);
+        _setStrategistPercentages(_initializeParams.strategistPercentage, _initializeParams.hotStrategistPercentage);
+        _setTreasury(_initializeParams.treasury);
 
         strategyInvestor = _initializeParams.strategyInvestor;
         strategyPositionManager = _initializeParams.strategyPositionManager;
@@ -289,22 +286,34 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
      * ----- Contract management -----
      */
 
-    function setStrategistPercentage(uint32 _strategistPercentage) public virtual onlyOwner {
-        if (_strategistPercentage > 100)
+    function setStrategistPercentages(
+        uint32 _strategistPercentage,
+        uint32 _hotStrategistPercentage
+    ) public virtual onlyOwner {
+        _setStrategistPercentages(_strategistPercentage, _hotStrategistPercentage);
+    }
+
+    function _setStrategistPercentages(
+        uint32 _strategistPercentage,
+        uint32 _hotStrategistPercentage
+    ) internal virtual {
+        if (_strategistPercentage > 100 || _hotStrategistPercentage > 100)
             revert PercentageTooHigh();
 
         strategistPercentage = _strategistPercentage;
-
-        emit StrategistPercentageUpdated(_strategistPercentage);
-    }
-
-    function setHotStrategistPercentage(uint32 _hotStrategistPercentage) public virtual onlyOwner {
-        if (_hotStrategistPercentage > 100)
-            revert PercentageTooHigh();
-
         hotStrategistPercentage = _hotStrategistPercentage;
 
-        emit HotStrategistPercentageUpdated(_hotStrategistPercentage);
+        emit StrategistPercentagesUpdated(_strategistPercentage, _hotStrategistPercentage);
+    }
+
+    function setMaxHottestStrategies(uint8 _maxHottestStrategies) external virtual onlyOwner {
+        _setMaxHottestStrategies(_maxHottestStrategies);
+    }
+
+    function _setMaxHottestStrategies(uint8 _maxHottestStrategies) internal virtual {
+        maxHottestStrategies = _maxHottestStrategies;
+
+        emit MaxHotStrategiesUpdated(_maxHottestStrategies);
     }
 
     function setHottestStrategies(uint[] calldata _strategyIds) external virtual onlyOwner {
@@ -320,11 +329,5 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
         _hottestStrategiesArray = _strategyIds;
 
         emit HottestStrategiesUpdated(_strategyIds);
-    }
-
-    function setMaxHottestStrategies(uint8 _maxHottestStrategies) public virtual onlyOwner {
-        maxHottestStrategies = _maxHottestStrategies;
-
-        emit MaxHotStrategiesUpdated(_maxHottestStrategies);
     }
 }

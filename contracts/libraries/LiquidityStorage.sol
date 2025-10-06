@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-pragma solidity 0.8.26;
+pragma solidity 0.8.30;
 
 library LiquidityStorage {
     bytes32 constant private LIQUIDITY_FEE_STORAGE_POSITION = keccak256("liquidity.fee.storage");

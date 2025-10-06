@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-pragma solidity 0.8.26;
+pragma solidity 0.8.30;
 
-import {IERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 import {INonfungiblePositionManager} from '../interfaces/INonfungiblePositionManager.sol';
 import {SubscriptionManager} from '../SubscriptionManager.sol';
@@ -41,8 +41,8 @@ contract StrategyStorage is UseTreasury {
     struct LiquidityInvestment {
         INonfungiblePositionManager positionManager;
         uint8 percentage;
-        IERC20Upgradeable token0;
-        IERC20Upgradeable token1;
+        IERC20 token0;
+        IERC20 token1;
         uint24 fee; // The Uniswap V3 pool fee tier (e.g., 500, 3000, 10000)
         bool usePercentageBounds; // Determines if bounds are percentage offsets (true) or tick values (false)
         int24 lowerBound; // Lower bound as a percentage offset or tick value
@@ -50,7 +50,7 @@ contract StrategyStorage is UseTreasury {
     }
 
     struct BuyInvestment {
-        IERC20Upgradeable token;
+        IERC20 token;
         uint8 percentage;
     }
 
@@ -76,7 +76,7 @@ contract StrategyStorage is UseTreasury {
     }
 
     struct BuyPosition {
-        IERC20Upgradeable token;
+        IERC20 token;
         uint amount;
     }
 
@@ -107,7 +107,7 @@ contract StrategyStorage is UseTreasury {
 
     mapping(address => uint) internal _strategistRewards;
 
-    IERC20Upgradeable public stable;
+    IERC20 public stable;
     address public zapManager;
     SubscriptionManager public subscriptionManager;
     DollarCostAverage public dca;

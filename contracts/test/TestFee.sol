@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.26;
+pragma solidity 0.8.30;
 
 import {UseFee} from "../abstract/UseFee.sol";
 
@@ -10,8 +10,7 @@ contract TestFee is UseFee {
         uint32 _baseFeeBP,
         uint32 _nonSubscriberFeeBP
     ) external initializer {
-        __Ownable_init();
+        __Ownable_init(msg.sender);
         __UseFee_init(_treasury, _subscriptionManager, _baseFeeBP, _nonSubscriberFeeBP);
-        transferOwnership(msg.sender);
     }
 }

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-pragma solidity 0.8.26;
+pragma solidity 0.8.30;
 
-import {IERC20Upgradeable, SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ISwapRouter} from "@uniswap/v3-periphery/contracts/interfaces/ISwapRouter.sol";
 
 import {MathHelpers} from "./helpers/MathHelpers.sol";
@@ -12,7 +13,7 @@ import {UseFee} from "./abstract/UseFee.sol";
 import {SubscriptionManager} from "./SubscriptionManager.sol";
 
 contract DollarCostAverage is HubOwnable, UseFee, OnlyStrategyManager {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+    using SafeERC20 for IERC20;
 
     struct PositionInfo {
         // @dev Single slot
@@ -99,7 +100,7 @@ contract DollarCostAverage is HubOwnable, UseFee, OnlyStrategyManager {
         if (_initializeParams.swapper == address(0))
             revert InvalidZeroAddress();
 
-        __Ownable_init();
+        __Ownable_init(_initializeParams.owner);
         __UseFee_init(
             _initializeParams.treasury,
             _initializeParams.subscriptionManager,
@@ -107,8 +108,6 @@ contract DollarCostAverage is HubOwnable, UseFee, OnlyStrategyManager {
             _initializeParams.nonSubscriberFeeBP
         );
         __OnlyStrategyManager_init(_initializeParams.strategyManager);
-
-        transferOwnership(_initializeParams.owner);
 
         swapper = _initializeParams.swapper;
     }
@@ -239,9 +238,9 @@ contract DollarCostAverage is HubOwnable, UseFee, OnlyStrategyManager {
             if (inputTokenAmount == 0)
                 revert NoTokensToSwap();
 
-            uint contractBalanceBeforeSwap = IERC20Upgradeable(pool.outputToken).balanceOf(address(this));
+            uint contractBalanceBeforeSwap = IERC20(pool.outputToken).balanceOf(address(this));
 
-            IERC20Upgradeable(pool.inputToken).safeApprove(pool.router, inputTokenAmount);
+            IERC20(pool.inputToken).safeIncreaseAllowance(pool.router, inputTokenAmount);
             ISwapRouter(pool.router).exactInput(ISwapRouter.ExactInputParams({
                 path: pool.path,
                 recipient: address(this),
@@ -250,7 +249,7 @@ contract DollarCostAverage is HubOwnable, UseFee, OnlyStrategyManager {
                 amountOutMinimum: swapInfo[i].minOutputAmount
             }));
 
-            uint outputTokenAmount = IERC20Upgradeable(pool.outputToken).balanceOf(address(this)) - contractBalanceBeforeSwap;
+            uint outputTokenAmount = IERC20(pool.outputToken).balanceOf(address(this)) - contractBalanceBeforeSwap;
             uint swapQuote = (outputTokenAmount * SWAP_QUOTE_PRECISION) / inputTokenAmount;
             mapping(uint16 => uint) storage poolAccruedQuotes = accruedSwapQuoteByPool[poolId];
 
@@ -285,10 +284,10 @@ contract DollarCostAverage is HubOwnable, UseFee, OnlyStrategyManager {
         position.amountPerSwap = 0;
 
         if (inputTokenAmount > 0)
-            IERC20Upgradeable(pool.inputToken).safeTransfer(msg.sender, inputTokenAmount);
+            IERC20(pool.inputToken).safeTransfer(msg.sender, inputTokenAmount);
 
         if (outputTokenAmount > 0)
-            IERC20Upgradeable(pool.outputToken).safeTransfer(msg.sender, outputTokenAmount);
+            IERC20(pool.outputToken).safeTransfer(msg.sender, outputTokenAmount);
 
         emit PositionClosed(msg.sender, _positionId, inputTokenAmount, outputTokenAmount);
     }
@@ -306,7 +305,7 @@ contract DollarCostAverage is HubOwnable, UseFee, OnlyStrategyManager {
 
         position.lastUpdateSwap = pool.performedSwaps;
 
-        IERC20Upgradeable(pool.outputToken).safeTransfer(msg.sender, outputTokenAmount);
+        IERC20(pool.outputToken).safeTransfer(msg.sender, outputTokenAmount);
 
         emit PositionCollected(msg.sender, _positionId, outputTokenAmount);
     }

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 
-pragma solidity 0.8.26;
+pragma solidity 0.8.30;
 
-import {IERC20Upgradeable, SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ISwapRouter__NoDeadline} from "./interfaces/ISwapRouter__NoDeadline.sol";
 import {DollarCostAverage} from "./DollarCostAverage.sol";
 
 contract DollarCostAverage__NoDeadline is DollarCostAverage {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+    using SafeERC20 for IERC20;
 
     /**
     * @notice Same function as `swap` in `DollarCostAverage`, but without the deadline parameter in the swap router.
@@ -36,9 +37,9 @@ contract DollarCostAverage__NoDeadline is DollarCostAverage {
             if (inputTokenAmount == 0)
                 revert NoTokensToSwap();
 
-            uint contractBalanceBeforeSwap = IERC20Upgradeable(pool.outputToken).balanceOf(address(this));
+            uint contractBalanceBeforeSwap = IERC20(pool.outputToken).balanceOf(address(this));
 
-            IERC20Upgradeable(pool.inputToken).safeApprove(pool.router, inputTokenAmount);
+            IERC20(pool.inputToken).safeIncreaseAllowance(pool.router, inputTokenAmount);
             ISwapRouter__NoDeadline(pool.router).exactInput(ISwapRouter__NoDeadline.ExactInputParams({
                 path: pool.path,
                 recipient: address(this),
@@ -46,7 +47,7 @@ contract DollarCostAverage__NoDeadline is DollarCostAverage {
                 amountOutMinimum: swapInfo[i].minOutputAmount
             }));
 
-            uint outputTokenAmount = IERC20Upgradeable(pool.outputToken).balanceOf(address(this)) - contractBalanceBeforeSwap;
+            uint outputTokenAmount = IERC20(pool.outputToken).balanceOf(address(this)) - contractBalanceBeforeSwap;
             uint swapQuote = (outputTokenAmount * SWAP_QUOTE_PRECISION) / inputTokenAmount;
             mapping(uint16 => uint) storage poolAccruedQuotes = accruedSwapQuoteByPool[poolId];
 

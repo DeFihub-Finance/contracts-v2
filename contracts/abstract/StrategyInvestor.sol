@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-pragma solidity 0.8.26;
+pragma solidity 0.8.30;
 
-import {IERC20Upgradeable, SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IBeefyVaultV7} from '../interfaces/IBeefyVaultV7.sol';
 import {HubRouter} from "../libraries/HubRouter.sol";
 import {VaultManager} from '../VaultManager.sol';
@@ -13,21 +14,21 @@ import {SubscriptionManager} from "../SubscriptionManager.sol";
 import {UseFee} from "./UseFee.sol";
 
 contract StrategyInvestor is StrategyStorage {
-    using SafeERC20Upgradeable for IERC20Upgradeable;
+    using SafeERC20 for IERC20;
 
     error InvalidParamsLength();
     error InsufficientFunds();
 
     struct DcaInvestParams {
         DcaInvestment[] dcaInvestments;
-        IERC20Upgradeable inputToken;
+        IERC20 inputToken;
         uint amount;
         bytes[] swaps;
     }
 
     struct VaultInvestParams {
         VaultInvestment[] vaultInvestments;
-        IERC20Upgradeable inputToken;
+        IERC20 inputToken;
         uint amount;
         bytes[] swaps;
     }
@@ -46,7 +47,7 @@ contract StrategyInvestor is StrategyStorage {
 
     struct LiquidityInvestParams {
         LiquidityInvestment[] investments;
-        IERC20Upgradeable inputToken;
+        IERC20 inputToken;
         uint amount;
         uint8 liquidityTotalPercentage;
         LiquidityInvestZapParams[] zaps;
@@ -54,7 +55,7 @@ contract StrategyInvestor is StrategyStorage {
 
     struct BuyInvestParams {
         BuyInvestment[] investments;
-        IERC20Upgradeable inputToken;
+        IERC20 inputToken;
         uint amount;
         bytes[] swaps;
     }
@@ -71,7 +72,7 @@ contract StrategyInvestor is StrategyStorage {
      */
     struct InvestParams {
         uint strategyId;
-        IERC20Upgradeable inputToken;
+        IERC20 inputToken;
         uint inputAmount;
         bytes inputTokenSwap;
         bytes[] dcaSwaps;
@@ -126,7 +127,7 @@ contract StrategyInvestor is StrategyStorage {
         _invest(
             InvestParams({
                 strategyId: _params.strategyId,
-                inputToken: IERC20Upgradeable(address(0)),
+                inputToken: IERC20(address(0)),
                 inputAmount: msg.value,
                 inputTokenSwap: '',
                 dcaSwaps: _params.dcaSwaps,
@@ -236,7 +237,7 @@ contract StrategyInvestor is StrategyStorage {
 
         for (uint i; i < _params.dcaInvestments.length; ++i) {
             DcaInvestment memory investment = _params.dcaInvestments[i];
-            IERC20Upgradeable poolInputToken = IERC20Upgradeable(dca.getPool(investment.poolId).inputToken);
+            IERC20 poolInputToken = IERC20(dca.getPool(investment.poolId).inputToken);
 
             uint swapOutput = HubRouter.execute(
                 _params.swaps[i],
@@ -270,7 +271,7 @@ contract StrategyInvestor is StrategyStorage {
         for (uint i; i < _params.vaultInvestments.length; ++i) {
             VaultInvestment memory investment = _params.vaultInvestments[i];
             IBeefyVaultV7 vault = IBeefyVaultV7(investment.vault);
-            IERC20Upgradeable vaultWantToken = vault.want();
+            IERC20 vaultWantToken = vault.want();
 
             uint swapOutput = HubRouter.execute(
                 _params.swaps[i],

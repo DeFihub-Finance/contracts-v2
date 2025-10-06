@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-pragma solidity 0.8.26;
+pragma solidity 0.8.30;
 
 library ReferralStorage {
     bytes32 constant private REFERRAL_STORAGE_POSITION = keccak256("referral.storage");
