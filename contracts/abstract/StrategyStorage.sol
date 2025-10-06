@@ -108,7 +108,6 @@ contract StrategyStorage is UseTreasury {
     mapping(address => uint) internal _strategistRewards;
 
     IERC20 public stable;
-    address public zapManager;
     SubscriptionManager public subscriptionManager;
     DollarCostAverage public dca;
     VaultManager public vaultManager;
