@@ -1,15 +1,15 @@
 import { ethers } from 'hardhat'
-import { AddressLike } from 'ethers'
+import type { AddressLike } from 'ethers'
 import { BigNumber } from '@ryze-blockchain/ethereum'
-import { ERC20Priced, FeeTo, PathUniswapV3, Slippage, UniswapV3 } from '@defihub/shared'
-import { StrategyStorage } from '@src/typechain/artifacts/contracts/StrategyManager'
+import { type ERC20Priced, FeeTo, PathUniswapV3, Slippage, UniswapV3 } from '@defihub/shared'
+import type { StrategyStorage } from '@src/typechain/artifacts/contracts/StrategyManager'
 import {
-    NonFungiblePositionManager,
     NonFungiblePositionManager__factory,
-    StrategyManager__v4,
-    UniswapV3Factory,
-    UniversalRouter,
-    UseFee,
+    type NonFungiblePositionManager,
+    type StrategyManager,
+    type UniswapV3Factory,
+    type UniversalRouter,
+    type UseFee,
 } from '@src/typechain'
 import { UniswapV3 as UniswapV3Helper } from './UniswapV3'
 import { SwapEncoder } from '@src/helpers/SwapEncoder'
@@ -113,7 +113,7 @@ export class LiquidityHelpers {
         strategyId: bigint,
         positionId: bigint,
         investor: AddressLike,
-        strategyManager: StrategyManager__v4,
+        strategyManager: StrategyManager,
     ) {
         const [
             strategistRewardFeeSplit,
@@ -174,7 +174,7 @@ export class LiquidityHelpers {
             positionManager.positions(tokenId),
             UniswapV3.getDeductedPositionFees(
                 tokenId,
-                liquidityRewardFeeBP,
+                new BigNumber(liquidityRewardFeeBP.toString()).shiftedBy(-UniswapV3.FEE_DECIMALS),
                 positionManager.connect(ethers.provider),
                 from,
             ),

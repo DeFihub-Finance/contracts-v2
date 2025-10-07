@@ -1,8 +1,8 @@
 import { expect } from 'chai'
-import { Fees, FeeTo, FeeOperations, unwrapAddressLike } from '@defihub/shared'
+import { Fees, FeeTo, FeeOperations, unwrapAddressLike, StrategyManager__factory, UseFee__factory } from '@defihub/shared'
 import { AddressLike, ContractTransactionReceipt, parseEther, Signer, ZeroAddress } from 'ethers'
 import { createStrategy, encodeFeeEventBytes, getEventLog, getFeeEventLog } from '@src/helpers'
-import { StrategyManager__v4, SubscriptionManager, TestERC20, UseFee } from '@src/typechain'
+import { StrategyManager, SubscriptionManager, TestERC20, UseFee } from '@src/typechain'
 import { baseStrategyManagerFixture } from './fixtures/base.fixture'
 import { YEAR_IN_SECONDS } from '@src/constants'
 
@@ -34,10 +34,10 @@ import { YEAR_IN_SECONDS } from '@src/constants'
     -> if referrer has rewards to collect
         -> then the referrer's balance increases proportionally to the rewards collected
         -> then the referrer's rewards is set to zero
-        -> then emits a CollectedReferrerRewards event
+        -> then emits a CollectedRewards event
     -> if referrer has no rewards to collect
         -> then the referrer's balance remains unchanged
-        -> then emits a CollectedReferrerRewards event
+        -> then emits a CollectedRewards event
 */
 describe('StrategyManager#referral', () => {
     const amountToInvest = parseEther('100')
@@ -58,7 +58,7 @@ describe('StrategyManager#referral', () => {
     let buyProduct: UseFee
     let vaultManager: UseFee
     let liquidityManager: UseFee
-    let strategyManager: StrategyManager__v4
+    let strategyManager: StrategyManager
 
     // global data
     let strategyId: bigint
@@ -67,21 +67,21 @@ describe('StrategyManager#referral', () => {
     let treasuryBalanceBefore: bigint
     let receipt: ContractTransactionReceipt | null
 
-    function getStrategyFeeAmount(
+    async function getStrategyFeeAmount(
         amount: bigint,
         hasReferrer = true,
     ) {
         return Fees.getStrategyFeeAmount(
             amount,
-            strategyManager,
+            StrategyManager__factory.connect(await strategyManager.getAddress(), strategyManager.runner),
             strategyId,
             true,
             true,
             hasReferrer,
-            dca,
-            vaultManager,
-            liquidityManager,
-            buyProduct,
+            UseFee__factory.connect(await dca.getAddress(), dca.runner),
+            UseFee__factory.connect(await vaultManager.getAddress(), vaultManager.runner),
+            UseFee__factory.connect(await liquidityManager.getAddress(), liquidityManager.runner),
+            UseFee__factory.connect(await buyProduct.getAddress(), buyProduct.runner),
         )
     }
 
@@ -360,7 +360,7 @@ describe('StrategyManager#referral', () => {
                 expect(await strategyManager.getReferrerRewards(referrer0)).to.equal(0n)
             })
 
-            it('then emits a CollectedReferrerRewards event', async () => {
+            it('then emits a CollectedRewards event', async () => {
                 const toCollect = await strategyManager.getReferrerRewards(referrer0)
 
                 await expect(strategyManager.connect(referrer0).collectRewards(stablecoin))

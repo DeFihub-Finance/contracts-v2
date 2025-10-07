@@ -3,7 +3,7 @@ import { expect } from 'chai'
 import { parseEther, Signer } from 'ethers'
 import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers'
 import { PathUniswapV3, RoutePlanner, UniversalRouterCommand, unwrapAddressLike } from '@defihub/shared'
-import { StrategyManager__v4, TestERC20, UniversalRouter } from '@src/typechain'
+import { StrategyManager, TestERC20, UniversalRouter } from '@src/typechain'
 import { runStrategy } from './fixtures/run-strategy.fixture'
 import { getAccountBalanceMap, getAccountRewardsMap } from '@src/helpers'
 
@@ -31,7 +31,7 @@ import { getAccountBalanceMap, getAccountRewardsMap } from '@src/helpers'
 describe('StrategyManager#collectRewards', () => {
     const ONE_ETH = parseEther('1')
 
-    let strategyManager: StrategyManager__v4
+    let strategyManager: StrategyManager
     let account0: Signer
     let account1: Signer
 

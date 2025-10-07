@@ -241,6 +241,7 @@ contract DollarCostAverage is HubOwnable, UseFee, OnlyStrategyManager {
             uint contractBalanceBeforeSwap = IERC20(pool.outputToken).balanceOf(address(this));
 
             IERC20(pool.inputToken).safeIncreaseAllowance(pool.router, inputTokenAmount);
+            // TODO use Universal Router
             ISwapRouter(pool.router).exactInput(ISwapRouter.ExactInputParams({
                 path: pool.path,
                 recipient: address(this),

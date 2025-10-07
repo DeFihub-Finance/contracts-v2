@@ -1,9 +1,9 @@
 import { expect } from 'chai'
-import { Fees } from '@defihub/shared'
+import { Fees, UseFee__factory } from '@defihub/shared'
 import { Signer, parseEther, ContractTransactionResponse } from 'ethers'
 import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers'
 import {
-    StrategyManager__v2,
+    StrategyManager,
     SubscriptionManager,
     TestERC20,
     TestVault,
@@ -27,7 +27,7 @@ describe('VaultManager#investUsingStrategy', () => {
     let vaultManager: VaultManager
     let vault: TestVault
     let stablecoin: TestERC20
-    let strategyManager: StrategyManager__v2
+    let strategyManager: StrategyManager
     let strategyId: bigint
     let permitAccount0: SubscriptionManager.PermitStruct
 
@@ -96,7 +96,7 @@ describe('VaultManager#investUsingStrategy', () => {
                         Fees.deductProductFee(
                             amountToDeposit,
                             true,
-                            vaultManager,
+                            UseFee__factory.connect(await vaultManager.getAddress(), vaultManager.runner),
                         ),
                     )
             })

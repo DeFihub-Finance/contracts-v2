@@ -4,7 +4,7 @@ import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers'
 import {
     DollarCostAverage,
     StrategyInvestor,
-    StrategyManager__v4,
+    StrategyManager,
     SubscriptionManager,
     TestERC20,
     TestVault,
@@ -22,7 +22,17 @@ import {
     SwapEncoder,
     UniswapV3 as UniswapV3Helper,
 } from '@src/helpers'
-import { ERC20Priced, FeeOperations, Fees, FeeTo, PathUniswapV3, Slippage, UniswapV3, unwrapAddressLike } from '@defihub/shared'
+import {
+    ERC20Priced,
+    FeeOperations,
+    Fees,
+    FeeTo,
+    PathUniswapV3,
+    Slippage, StrategyManager__factory,
+    UniswapV3,
+    unwrapAddressLike,
+    UseFee__factory,
+} from '@defihub/shared'
 import { SubscriptionSignature } from '@src/SubscriptionSignature'
 import { Compare } from '@src/Compare'
 import { ONE_PERCENT } from '@src/constants'
@@ -70,7 +80,7 @@ describe('StrategyManager#invest', () => {
     let wethPriced: ERC20Priced
 
     // hub contracts
-    let strategyManager: StrategyManager__v4
+    let strategyManager: StrategyManager
     let vault: TestVault
     let dca: DollarCostAverage
     let liquidityManager: UseFee
@@ -100,24 +110,24 @@ describe('StrategyManager#invest', () => {
         return token
     }
 
-    function deductFees(
+    async function deductFees(
         amount: bigint,
         _strategyId: bigint = strategyId,
         subscribedUser = true,
     ) {
         return Fees.deductStrategyFee(
             amount,
-            strategyManager,
+            StrategyManager__factory.connect(await strategyManager.getAddress(), strategyManager.runner),
             _strategyId,
             subscribedUser,
-            dca,
-            vaultManager,
-            liquidityManager,
-            buyProduct,
+            UseFee__factory.connect(await dca.getAddress(), dca.runner),
+            UseFee__factory.connect(await vaultManager.getAddress(), vaultManager.runner),
+            UseFee__factory.connect(await liquidityManager.getAddress(), liquidityManager.runner),
+            UseFee__factory.connect(await buyProduct.getAddress(), buyProduct.runner),
         )
     }
 
-    function getStrategyFeeAmount(
+    async function getStrategyFeeAmount(
         amount: bigint,
         _strategyId: bigint = strategyId,
         subscribedUser = true,
@@ -125,15 +135,15 @@ describe('StrategyManager#invest', () => {
     ) {
         return Fees.getStrategyFeeAmount(
             amount,
-            strategyManager,
+            StrategyManager__factory.connect(await strategyManager.getAddress(), strategyManager.runner),
             _strategyId,
             subscribedUser,
             subscribedStrategist,
             false,
-            dca,
-            vaultManager,
-            liquidityManager,
-            buyProduct,
+            UseFee__factory.connect(await dca.getAddress(), dca.runner),
+            UseFee__factory.connect(await vaultManager.getAddress(), vaultManager.runner),
+            UseFee__factory.connect(await liquidityManager.getAddress(), liquidityManager.runner),
+            UseFee__factory.connect(await buyProduct.getAddress(), buyProduct.runner),
         )
     }
 

@@ -5,7 +5,7 @@ import {
     DollarCostAverage,
     BuyProduct,
     LiquidityManager,
-    StrategyManager__v2,
+    StrategyManager,
     SubscriptionManager,
     TestERC20,
     VaultManager,
@@ -14,7 +14,7 @@ import {
 import { expect } from 'chai'
 import { AddressLike, parseEther, Signer, ZeroHash } from 'ethers'
 import hre from 'hardhat'
-import { PathUniswapV3, TokenQuote, Fees } from '@defihub/shared'
+import { PathUniswapV3, TokenQuote, Fees, UseFee__factory, StrategyManager__factory } from '@defihub/shared'
 import { BigNumber } from '@ryze-blockchain/ethereum'
 import { Compare } from '@src/Compare'
 import { zapFixture } from './fixtures/zap.fixture'
@@ -43,7 +43,7 @@ describe('StrategyManager#invest (zap)', () => {
     let wbtc: TestERC20
 
     // hub contracts
-    let strategyManager: StrategyManager__v2
+    let strategyManager: StrategyManager
     let dca: DollarCostAverage
     let vaultManager: VaultManager
     let liquidityManager: LiquidityManager
@@ -70,31 +70,31 @@ describe('StrategyManager#invest (zap)', () => {
         return vault
     }
 
-    function getStrategyFeeAmount(amount: bigint) {
+    async function getStrategyFeeAmount(amount: bigint) {
         return Fees.getStrategyFeeAmount(
             amount,
-            strategyManager,
+            StrategyManager__factory.connect(await strategyManager.getAddress(), strategyManager.runner),
             strategyId,
             true,
             true,
             false,
-            dca,
-            vaultManager,
-            liquidityManager,
-            buyProduct,
+            UseFee__factory.connect(await dca.getAddress(), dca.runner),
+            UseFee__factory.connect(await vaultManager.getAddress(), vaultManager.runner),
+            UseFee__factory.connect(await liquidityManager.getAddress(), liquidityManager.runner),
+            UseFee__factory.connect(await buyProduct.getAddress(), buyProduct.runner),
         )
     }
 
-    function deductStrategyFee(amount: bigint) {
+    async function deductStrategyFee(amount: bigint) {
         return Fees.deductStrategyFee(
             amount,
-            strategyManager,
+            StrategyManager__factory.connect(await strategyManager.getAddress(), strategyManager.runner),
             strategyId,
             true,
-            dca,
-            vaultManager,
-            liquidityManager,
-            buyProduct,
+            UseFee__factory.connect(await dca.getAddress(), dca.runner),
+            UseFee__factory.connect(await vaultManager.getAddress(), vaultManager.runner),
+            UseFee__factory.connect(await liquidityManager.getAddress(), liquidityManager.runner),
+            UseFee__factory.connect(await buyProduct.getAddress(), buyProduct.runner),
         )
     }
 

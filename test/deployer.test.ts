@@ -1,5 +1,6 @@
 import {
-    DollarCostAverage__factory, GenericDeployer,
+    DollarCostAverage__factory,
+    GenericDeployer,
     ProjectDeployer,
     ProjectDeployer__factory,
 } from '@src/typechain'

@@ -2,7 +2,7 @@ import { expect } from 'chai'
 import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers'
 import { investFixture } from './fixtures/invest.fixture'
 import { Signer } from 'ethers'
-import { ERC20, StrategyManager__v3 } from '@src/typechain'
+import { ERC20, StrategyManager } from '@src/typechain'
 
 // EFFECTS
 // => given a strategist with rewards to collect
@@ -20,7 +20,7 @@ describe('StrategyManager#collectStrategistRewards', () => {
     /** Subscribed Investor */
     let account1: Signer
 
-    let strategyManager: StrategyManager__v3
+    let strategyManager: StrategyManager
     let stablecoin: ERC20
 
     const strategistBalance = async () => stablecoin.balanceOf(account0)
@@ -89,7 +89,6 @@ describe('StrategyManager#collectStrategistRewards', () => {
             it('then emits a CollectedStrategistRewards event', async () => {
                 const tx = strategyManager.connect(account1).collectRewards(stablecoin)
 
-                await expect(tx).to.not.emit(strategyManager, 'CollectedStrategistRewards')
                 await expect(tx).to.not.emit(strategyManager, 'CollectedRewards')
             })
         })

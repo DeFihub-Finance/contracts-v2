@@ -16,8 +16,14 @@ import {LiquidityManager} from './LiquidityManager.sol';
 import {VaultManager} from "./VaultManager.sol";
 import {DollarCostAverage} from './DollarCostAverage.sol';
 
+import {LiquidityStorage} from "./libraries/LiquidityStorage.sol";
+import {ReferralStorage} from "./libraries/ReferralStorage.sol";
+
 contract StrategyManager is StrategyStorage, HubOwnable, ICall {
     using SafeERC20 for IERC20;
+
+    uint32 constant public MIN_STRATEGIST_LIQUIDITY_SPLIT_BP = 50 * ONE_HUNDRED_PERCENT_BP / 100; // 50%
+    uint32 constant public MAX_LIQUIDITY_FEE_BP = 25 * ONE_HUNDRED_PERCENT_BP / 100; // 25%
 
     struct InitializeParams {
         address owner;
@@ -30,11 +36,12 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
         VaultManager vaultManager;
         LiquidityManager liquidityManager;
         UseFee buyProduct;
-        // @deprecated must keep variable to maintain storage layout
-        address zapManager;
         uint8 maxHottestStrategies;
         uint32 strategistPercentage;
         uint32 hotStrategistPercentage;
+        uint32 strategistRewardFeeSplitBP;
+        uint32 referrerPercentage;
+        uint referralDuration;
     }
 
     struct CreateStrategyParams {
@@ -56,16 +63,27 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
     address public strategyPositionManager;
 
     event StrategyCreated(address strategist, uint strategyId, bytes32 metadataHash);
-    event CollectedStrategistRewards(address strategist, uint amount);
+    event CollectedRewards(address user, address token, uint amount);
     event StrategistPercentagesUpdated(uint32 strategistPercentage, uint32 hotStrategistPercentage);
     event HottestStrategiesUpdated(uint[] strategies);
     event MaxHotStrategiesUpdated(uint8 max);
+
+    // Liquidity
+    event StrategistFeeSplitUpdated(uint32 strategistRewardFeeSplitBP); // TODO rename to resemble liquidity
+    event LiquidityRewardFeeSet(uint strategyId, uint32 liquidityRewardFeeBP); // TODO remove merging it into the strategy creation event
+
+    // Referrals
+    event ReferralLinked(address referrer, address referred, uint deadline);
+    event ReferralDurationUpdated(uint duration);
+    event ReferrerPercentageUpdated(uint32 percentage);
 
     error Unauthorized();
     error LimitExceeded();
     error InvalidTotalPercentage();
     error InvalidInvestment();
     error PercentageTooHigh();
+    error InvalidAmount();
+    error FeeTooHigh();
 
     function initialize(InitializeParams calldata _initializeParams) external initializer {
         __Ownable_init(_initializeParams.owner);
@@ -82,6 +100,10 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
         vaultManager = _initializeParams.vaultManager;
         liquidityManager = _initializeParams.liquidityManager;
         buyProduct = _initializeParams.buyProduct;
+
+        _updateStrategistRewardFeeSplitBP(_initializeParams.strategistRewardFeeSplitBP);
+        _setReferralPercentage(_initializeParams.referrerPercentage);
+        _setReferralDuration(_initializeParams.referralDuration);
     }
 
     function createStrategy(CreateStrategyParams memory _params) public virtual returns (uint strategyId) {
@@ -159,10 +181,54 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
         emit StrategyCreated(msg.sender, strategyId, _params.metadataHash);
     }
 
+    // TODO merge this function with create v1
+    function createStrategyV2(
+        CreateStrategyParams memory _params,
+        uint32 _liquidityRewardFeeBP
+    ) external virtual {
+        _setLiquidityRewardFee(
+            createStrategy(_params),
+            _liquidityRewardFeeBP
+        );
+    }
+
+    function _setLiquidityRewardFee(uint _strategyId, uint32 _liquidityRewardFeeBP) internal virtual {
+        if (_liquidityRewardFeeBP > MAX_LIQUIDITY_FEE_BP)
+            revert FeeTooHigh();
+
+        LiquidityStorage.getLiquidityStruct().strategiesLiquidityFeeBP[_strategyId] = _liquidityRewardFeeBP;
+
+        emit LiquidityRewardFeeSet(_strategyId, _liquidityRewardFeeBP);
+    }
+
     function invest(StrategyInvestor.InvestParams calldata _params) external virtual {
         _makeDelegateCall(
             strategyInvestor,
             abi.encodeWithSelector(StrategyInvestor.invest.selector, _params)
+        );
+    }
+
+    function investV2(StrategyInvestor.InvestParams calldata _params, address _referrer) external virtual {
+        _setReferrer(_referrer);
+
+        _makeDelegateCall(
+            strategyInvestor,
+            abi.encodeWithSelector(
+                StrategyInvestor.invest.selector,
+                _params
+            )
+        );
+    }
+
+    function investNativeV2(StrategyInvestor.InvestNativeParams calldata _params, address _referrer) external payable {
+        _setReferrer(_referrer);
+
+        _makeDelegateCall(
+            strategyInvestor,
+            abi.encodeWithSelector(
+                StrategyInvestor.investNative.selector,
+                _params
+            )
         );
     }
 
@@ -176,6 +242,13 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
         );
     }
 
+    function closePositionIgnoringSlippage(uint _positionId) public virtual {
+        _makeDelegateCall(
+            strategyPositionManager,
+            abi.encodeWithSelector(StrategyPositionManager.closePosition.selector, _positionId, '')
+        );
+    }
+
     function collectPosition(uint _positionId) external virtual {
         _makeDelegateCall(
             strategyPositionManager,
@@ -183,13 +256,50 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
         );
     }
 
-    function collectStrategistRewards() public virtual {
-        uint strategistReward = _strategistRewards[msg.sender];
+    // @notice if too many positions are open, this can run out of gas
+    function closeAllPositionsIgnoringSlippage() external virtual {
+        Position[] memory positions = _positions[msg.sender];
 
-        _strategistRewards[msg.sender] = 0;
-        stable.safeTransfer(msg.sender, strategistReward);
+        for (uint positionId = 0; positionId < positions.length; ++positionId) {
+            if (!positions[positionId].closed)
+                closePositionIgnoringSlippage(positionId);
+        }
+    }
 
-        emit CollectedStrategistRewards(msg.sender, strategistReward);
+    function collectRewards(address _token) public virtual {
+        uint amount = getRewards(msg.sender, _token);
+
+        if (amount == 0)
+            return;
+
+        LiquidityStorage.getLiquidityStruct().rewardBalances[msg.sender][_token] = 0;
+
+        if (_token == address(stable)) {
+            _strategistRewards[msg.sender] = 0;
+            ReferralStorage.getReferralStruct().referrerRewards[msg.sender] = 0;
+        }
+
+        IERC20(_token).safeTransfer(msg.sender, amount);
+
+        emit CollectedRewards(msg.sender, _token, amount);
+    }
+
+    function collectManyRewards(address[] memory _tokens) external virtual {
+        for (uint i = 0; i < _tokens.length; ++i)
+            collectRewards(_tokens[i]);
+    }
+
+    function getRewards(address _strategist, address _token) public virtual view returns (uint) {
+        uint liquidityRewards = LiquidityStorage.getLiquidityStruct().rewardBalances[_strategist][_token];
+
+        if (_token == address(stable)) {
+            uint strategistRewards = _strategistRewards[_strategist];
+            uint referrerRewards = ReferralStorage.getReferralStruct().referrerRewards[_strategist];
+
+            return liquidityRewards + strategistRewards + referrerRewards;
+        }
+
+        return liquidityRewards;
     }
 
     /**
@@ -264,6 +374,22 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
         return _hottestStrategiesMapping[_strategyId];
     }
 
+    function getStrategistRewardFeeSplitBP() external view returns (uint32) {
+        return LiquidityStorage.getLiquidityStruct().strategistRewardFeeSplitBP;
+    }
+
+    function getLiquidityRewardFee(uint _strategyId) external view returns (uint32) {
+        return LiquidityStorage.getLiquidityStruct().strategiesLiquidityFeeBP[_strategyId];
+    }
+
+    function getReferrerPercentage() external virtual view returns (uint32) {
+        return ReferralStorage.getReferralStruct().referrerPercentage;
+    }
+
+    function getReferrerRewards(address _referrer) external virtual view returns (uint) {
+        return ReferralStorage.getReferralStruct().referrerRewards[_referrer];
+    }
+
     /**
      * ----- Internal functions -----
      */
@@ -280,6 +406,27 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
             revert LowLevelCallFailed(_target, "", resultData);
 
         return resultData;
+    }
+
+    function _setReferrer(address _referrer) internal virtual {
+        ReferralStorage.ReferralStruct storage referralStorage = ReferralStorage.getReferralStruct();
+
+        // return if user is not a new investor
+        if (referralStorage.investedBefore[msg.sender])
+            return;
+
+        referralStorage.investedBefore[msg.sender] = true;
+
+        // ignores zero address and self-referral
+        if (_referrer == address(0) || _referrer == msg.sender)
+            return;
+
+        uint deadline = block.timestamp + referralStorage.referralDuration;
+
+        referralStorage.referrals[msg.sender] = _referrer;
+        referralStorage.referralDeadlines[msg.sender] = deadline;
+
+        emit ReferralLinked(_referrer, msg.sender, deadline);
     }
 
     /**
@@ -329,5 +476,44 @@ contract StrategyManager is StrategyStorage, HubOwnable, ICall {
         _hottestStrategiesArray = _strategyIds;
 
         emit HottestStrategiesUpdated(_strategyIds);
+    }
+
+    function updateStrategistRewardFeeSplitBP(uint32 _strategistRewardFeeSplitBP) external onlyOwner {
+        _updateStrategistRewardFeeSplitBP(_strategistRewardFeeSplitBP);
+    }
+
+    function _updateStrategistRewardFeeSplitBP(uint32 _strategistRewardFeeSplitBP) internal {
+        if (
+            _strategistRewardFeeSplitBP < MIN_STRATEGIST_LIQUIDITY_SPLIT_BP ||
+            _strategistRewardFeeSplitBP > ONE_HUNDRED_PERCENT_BP
+        )
+            revert InvalidAmount();
+
+        LiquidityStorage.getLiquidityStruct().strategistRewardFeeSplitBP = _strategistRewardFeeSplitBP;
+
+        emit StrategistFeeSplitUpdated(_strategistRewardFeeSplitBP);
+    }
+
+    function setReferrerPercentage(uint32 _referrerPercentage) public virtual onlyOwner {
+        _setReferralPercentage(_referrerPercentage);
+    }
+
+    function _setReferralPercentage(uint32 _referrerPercentage) internal {
+        if (_referrerPercentage > 100)
+            revert PercentageTooHigh();
+
+        ReferralStorage.getReferralStruct().referrerPercentage = _referrerPercentage;
+
+        emit ReferrerPercentageUpdated(_referrerPercentage);
+    }
+
+    function setReferralDuration(uint32 _referralDuration) public virtual onlyOwner {
+        _setReferralDuration(_referralDuration);
+    }
+
+    function _setReferralDuration(uint _referralDuration) internal {
+        ReferralStorage.getReferralStruct().referralDuration = _referralDuration;
+
+        emit ReferralDurationUpdated(_referralDuration);
     }
 }
