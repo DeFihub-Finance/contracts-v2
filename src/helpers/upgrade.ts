@@ -43,13 +43,9 @@ async function getUpgradeTransaction(
     const newImplementationAddress = await deployImplementation(newImplementationName)
     const proxyContract = UUPSUpgradeable__factory.connect(proxyAddress, deployer)
 
-    return calldata
-        ? proxyContract
-            .upgradeToAndCall
-            .populateTransaction(newImplementationAddress, calldata)
-        : proxyContract
-            .upgradeTo
-            .populateTransaction(newImplementationAddress)
+    return proxyContract
+        .upgradeToAndCall
+        .populateTransaction(newImplementationAddress, calldata || '0x')
 }
 
 export async function upgrade(upgradeParams: UpgradeParams): Promise<void> {

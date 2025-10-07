@@ -16,8 +16,8 @@ async function proposeUpgrade() {
     await proposeTransactions(chainId, [
         await UUPSUpgradeable__factory
             .connect(proxy, deployer)
-            .upgradeTo
-            .populateTransaction(implementation),
+            .upgradeToAndCall
+            .populateTransaction(implementation, '0x'),
     ])
 }
 

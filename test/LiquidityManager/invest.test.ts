@@ -2,7 +2,7 @@ import { expect } from 'chai'
 import type { Pool } from '@uniswap/v3-sdk'
 import { BigNumber } from '@ryze-blockchain/ethereum'
 import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers'
-import { Fees, unwrapAddressLike, UniswapV3, ERC20Priced, PathUniswapV3 } from '@defihub/shared'
+import { Fees, unwrapAddressLike, UniswapV3, ERC20Priced, PathUniswapV3, UseFee__factory } from '@defihub/shared'
 import {
     type Signer,
     parseEther,
@@ -61,7 +61,11 @@ describe('LiquidityManager#invest', () => {
     let permitAccount0: SubscriptionManager.PermitStruct
 
     async function deductFees(amount: bigint) {
-        return Fees.deductProductFee(amount, true, liquidityManager)
+        return Fees.deductProductFee(
+            amount,
+            true,
+            UseFee__factory.connect(await liquidityManager.getAddress(), liquidityManager.runner),
+        )
     }
 
     async function getEncodedSwap(
