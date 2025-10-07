@@ -1,6 +1,5 @@
 import { unwrapAddressLike, PathUniswapV3, Slippage, TokenQuote, RoutePlanner, UniversalRouterCommand } from '@defihub/shared'
 import { AddressLike } from 'ethers'
-import { BigNumber } from '@ryze-blockchain/ethereum'
 import { UniversalRouter } from '@src/typechain'
 
 export class SwapEncoder {

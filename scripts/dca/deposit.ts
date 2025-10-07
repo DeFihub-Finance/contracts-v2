@@ -14,7 +14,7 @@ async function deposit() {
     )
 
     await sendTransaction(
-        await dca.deposit.populateTransaction(
+        await dca.invest.populateTransaction(
             poolId,
             30,
             parseUnits(amount, 18),

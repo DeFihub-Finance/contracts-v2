@@ -65,7 +65,7 @@ async function createProposal() {
                 await unwrapAddressLike(swap.path.inputToken),
                 await unwrapAddressLike(swap.path.outputToken),
                 routerAddress,
-                await swap.path.encodedPath(),
+                swap.path.encodedPath(),
                 interval,
             ),
         )
@@ -95,7 +95,7 @@ async function sendTestnetTransaction() {
                     pool.inputToken,
                     pool.outputToken,
                     routerAddress,
-                    await path.encodedPath(),
+                    path.encodedPath(),
                     interval,
                 ),
                 deployer,
